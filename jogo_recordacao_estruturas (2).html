@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Recordação Ativa — Boca, Língua, Glândulas, Faringe e Esôfago</title>
+<style>
+  :root{
+    --bg:#0f1117; --panel:#171a23; --panel2:#1d212c; --border:#2a2f3d;
+    --text:#e8eaf0; --muted:#8b91a5; --accent:#5b8cff; --good:#3ecf8e; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Segoe UI',system-ui,sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100vh; padding:30px 20px 60px;
+  }
+  .totalbar{
+    width:100%; max-width:600px; display:flex; align-items:center; gap:12px;
+    color:var(--muted); font-size:.82rem; margin-bottom:18px;
+  }
+  .totalbar .bar-bg{flex:1; height:6px; background:var(--panel2); border-radius:6px; overflow:hidden;}
+  .totalbar .bar-fill{height:100%; background:linear-gradient(90deg,var(--accent),var(--good));}
+
+  .nav{
+    width:100%; max-width:600px; display:flex; align-items:center; gap:14px;
+    margin-bottom:6px;
+  }
+  .nav button.arrow{
+    background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    width:42px; height:42px; border-radius:10px; font-size:1.2rem; cursor:pointer;
+    flex-shrink:0;
+  }
+  .nav button.arrow:hover{border-color:var(--accent); color:var(--accent);}
+  .nav-title{
+    flex:1; text-align:center;
+  }
+  .nav-title .idx{color:var(--muted); font-size:.75rem;}
+  .nav-title .name{font-size:1.15rem; font-weight:700;}
+
+  .tabs{
+    width:100%; max-width:600px; display:flex; flex-wrap:wrap; gap:6px;
+    justify-content:center; margin-bottom:22px;
+  }
+  .tab{
+    padding:6px 12px; border-radius:20px; font-size:.72rem; cursor:pointer;
+    background:var(--panel2); border:1px solid var(--border); color:var(--muted);
+    white-space:nowrap;
+  }
+  .tab.active{background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600;}
+  .tab .tpct{opacity:.8; margin-left:4px;}
+
+  .region-progress{
+    width:100%; max-width:600px; margin-bottom:20px;
+  }
+  .region-progress .row{display:flex; justify-content:space-between; font-size:.82rem; margin-bottom:6px;}
+  .region-progress .bar-bg{width:100%; height:10px; background:var(--panel2); border-radius:6px; overflow:hidden;}
+  .region-progress .bar-fill{height:100%; background:linear-gradient(90deg,var(--accent),var(--good)); border-radius:6px; transition:width .3s ease;}
+
+  .score{
+    font-size:3.6rem; font-weight:800; color:var(--accent);
+    line-height:1; letter-spacing:-2px; text-align:center;
+  }
+  .score-label{color:var(--muted); font-size:.85rem; text-align:center; margin-bottom:20px;}
+
+  form{width:100%; max-width:480px; display:flex; gap:10px;}
+  input[type=text]{
+    flex:1; padding:16px 18px; border-radius:12px; border:2px solid var(--border);
+    background:var(--panel); color:var(--text); font-size:1.05rem; outline:none;
+  }
+  input[type=text]:focus{border-color:var(--accent);}
+  button.submit{
+    padding:16px 22px; border-radius:12px; border:none; background:var(--accent);
+    color:#fff; font-weight:600; cursor:pointer; font-size:1rem;
+  }
+  button.submit:hover{filter:brightness(1.1);}
+
+  .feedback{min-height:28px; font-size:1rem; font-weight:600; text-align:center; margin-top:10px;}
+  .feedback.ok{color:var(--good);}
+  .feedback.err{color:var(--bad);}
+  .feedback.dup{color:var(--muted);}
+
+  .recent{
+    width:100%; max-width:480px; display:flex; flex-wrap:wrap; gap:6px;
+    justify-content:center; margin-top:14px;
+  }
+  .chip{
+    background:var(--panel2); border:1px solid var(--border); border-radius:20px;
+    padding:5px 12px; font-size:.78rem; color:var(--good);
+  }
+
+  .missing-toggle{
+    color:var(--muted); font-size:.8rem; cursor:pointer; text-decoration:underline;
+    margin-top:18px;
+  }
+  .missing-box{
+    width:100%; max-width:480px; background:var(--panel2); border:1px solid var(--border);
+    border-radius:10px; padding:12px 16px; font-size:.82rem; color:var(--muted);
+    display:none; max-height:260px; overflow-y:auto; margin-top:10px;
+  }
+  .missing-box.show{display:block;}
+  .missing-box span{color:var(--text); display:block; padding:2px 0;}
+  .missing-box .done{color:var(--good); text-align:center; padding:6px 0;}
+
+  .reset{
+    color:var(--muted); font-size:.72rem; cursor:pointer; text-decoration:underline;
+    margin-top:24px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="totalbar">
+    <span id="totalLabel">Total: 0/0</span>
+    <div class="bar-bg"><div class="bar-fill" id="totalFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="nav">
+    <button class="arrow" id="prevBtn">◀</button>
+    <div class="nav-title">
+      <div class="idx" id="navIdx">Tópico 1/9</div>
+      <div class="name" id="navName">—</div>
+    </div>
+    <button class="arrow" id="nextBtn">▶</button>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="region-progress">
+    <div class="row"><span id="regionLabel"></span><span id="regionPct"></span></div>
+    <div class="bar-bg"><div class="bar-fill" id="regionFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="score" id="score">0</div>
+  <div class="score-label" id="scoreLabel">encontradas neste tópico</div>
+
+  <form id="form">
+    <input type="text" id="inputBox" placeholder="digite uma estrutura deste tópico..." autocomplete="off" autofocus>
+    <button class="submit" type="submit">➜</button>
+  </form>
+
+  <div class="feedback" id="feedback"></div>
+  <div class="recent" id="recent"></div>
+
+  <div class="missing-toggle" id="missingToggle">ver o que falta neste tópico</div>
+  <div class="missing-box" id="missingBox"></div>
+
+  <div class="reset" id="resetBtn">reiniciar progresso (tudo)</div>
+
+<script>
+// ---------- Dados agrupados por tópico ----------
+function it(name, aliases){ return {name, aliases: aliases||[], found:false}; }
+
+const DATA = {
+  "Vestíbulo / Lábios": [
+    it("Rima da boca"),
+    it("Lábio superior"),
+    it("Filtro"),
+    it("Tubérculo"),
+    it("Lábio inferior"),
+    it("Comissura dos lábios"),
+    it("Ângulo da boca"),
+    it("M. Orbicular da Boca", ["orbicular da boca","orbicular do oris"]),
+    it("A. Labial Superior"),
+    it("A. Labial Inferior"),
+    it("A. Facial"),
+    it("Bochechas"),
+    it("Gengiva"),
+  ],
+  "Palato": [
+    it("Palato duro"),
+    it("Processo palatino da maxila", ["processo palatino do osso maxila","processo palatino do maxila"]),
+    it("Lâmina horizontal do osso palatino", ["lamina horizontal do palatino"]),
+    it("Pregas palatinas transversas"),
+    it("Papila incisiva"),
+    it("Forame Palatino Maior"),
+    it("Forame Palatino Menor"),
+    it("Fossa Incisiva"),
+    it("A. Palatina Maior"),
+    it("V. Palatina Maior"),
+    it("N. Palatino Maior"),
+    it("Palato mole", ["véu palatino","veu palatino"]),
+    it("M. levantador do véu palatino", ["levantador do veu palatino"]),
+    it("M. tensor do véu palatino", ["tensor do veu palatino"]),
+    it("M. da úvula", ["musculo da uvula"]),
+    it("M. palatofaríngeo", ["palatofaringeo"]),
+    it("M. palatoglosso (palato)", ["palatoglosso"]),
+    it("A. Palatina Menor"),
+    it("V. Palatina Menor"),
+    it("N. Palatino Menor"),
+  ],
+  "Assoalho da Boca / Mastigação": [
+    it("M. gênio-hióideo", ["genio-hioideo","geniohioideo"]),
+    it("M. milo-hióideo", ["milo-hioideo","milohioideo"]),
+    it("M. estilo-hióideo", ["estilo-hioideo","estilohioideo"]),
+    it("M. digástrico (ventre anterior)", ["digastrico ventre anterior","ventre anterior do digastrico"]),
+    it("M. digástrico (ventre posterior)", ["digastrico ventre posterior","ventre posterior do digastrico"]),
+    it("M. Temporal"),
+    it("M. Masseter"),
+    it("M. Pterigóideo lateral", ["pterigoideo lateral"]),
+    it("M. Pterigóideo medial", ["pterigoideo medial"]),
+  ],
+  "Dentes / Região Sublingual": [
+    it("Arco dental maxilar", ["arco dental superior"]),
+    it("Arco dental mandibular", ["arco dental inferior"]),
+    it("Carúncula sublingual", ["caruncula sublingual"]),
+    it("Frênulo lingual (região sublingual)", ["frenulo lingual"]),
+  ],
+  "Língua": [
+    it("Raiz da língua"),
+    it("Corpo da língua"),
+    it("Ápice da língua"),
+    it("Dorso da língua"),
+    it("Sulco mediano da língua"),
+    it("Sulco terminal da língua"),
+    it("Prega franjada"),
+    it("Frênulo da língua", ["frenulo da lingua"]),
+    it("Septo da língua"),
+    it("Papila filiforme"),
+    it("Papila fungiforme"),
+    it("Papila folhada"),
+    it("Papila circunvalada"),
+    it("Tonsila lingual"),
+    it("Forame cego"),
+    it("Prega glossoepiglótica mediana", ["prega glossoepiglotica mediana"]),
+    it("Prega glossoepiglótica lateral", ["prega glossoepiglotica lateral"]),
+    it("M. genioglosso"),
+    it("M. estiloglosso"),
+    it("M. palatoglosso (língua)", ["palatoglosso da lingua"]),
+    it("M. hioglosso"),
+    it("M. longitudinal superior (língua)", ["longitudinal superior"]),
+    it("M. longitudinal inferior (língua)", ["longitudinal inferior"]),
+    it("M. transverso (língua)", ["transverso da lingua"]),
+    it("M. vertical (língua)", ["vertical da lingua"]),
+  ],
+  "Glândulas Salivares Maiores": [
+    it("Glândula Parótida", ["glandula parotida"]),
+    it("Ducto parotídeo", ["ducto parotideo"]),
+    it("Glândula submandibular", ["glandula submandibular"]),
+    it("Ducto submandibular"),
+    it("Glândula sublingual", ["glandula sublingual"]),
+  ],
+  "Faringe": [
+    it("Parte Nasal da Faringe", ["nasofaringe"]),
+    it("Parte Oral da Faringe", ["orofaringe"]),
+    it("Parte Laríngea da Faringe", ["laringofaringe"]),
+    it("Recesso piriforme"),
+    it("M. constritor superior da faringe"),
+    it("M. constritor médio da faringe", ["constritor medio da faringe"]),
+    it("M. constritor inferior da faringe"),
+  ],
+  "Esôfago": [
+    it("Parte cervical do esôfago", ["parte cervical"]),
+    it("Parte torácica do esôfago", ["parte toracica"]),
+    it("Parte abdominal do esôfago", ["parte abdominal"]),
+    it("Hiato esofágico", ["hiato esofagico"]),
+  ],
+};
+
+const REGION_NAMES = Object.keys(DATA);
+let activeIdx = 0;
+
+// ---------- normalização ----------
+function normalize(s){
+  return s.toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[().]/g,"")
+    .replace(/\b(m|a|v|n|o)\b/g," ")
+    .replace(/\b(do|da|de|dos|das|e)\b/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+// pré-computa chaves normalizadas
+for(const region of REGION_NAMES){
+  DATA[region].forEach(item=>{
+    item._keys = [normalize(item.name), ...item.aliases.map(normalize)];
+  });
+}
+
+const recentByRegion = {};
+REGION_NAMES.forEach(r=>recentByRegion[r]=[]);
+
+function regionStats(region){
+  const items = DATA[region];
+  const found = items.filter(i=>i.found).length;
+  return {found, total: items.length, pct: Math.round((found/items.length)*100)};
+}
+
+function totalStats(){
+  let found=0, total=0;
+  REGION_NAMES.forEach(r=>{ found+=DATA[r].filter(i=>i.found).length; total+=DATA[r].length; });
+  return {found, total, pct: total? Math.round((found/total)*100):0};
+}
+
+function render(){
+  const region = REGION_NAMES[activeIdx];
+  const items = DATA[region];
+  const stats = regionStats(region);
+  const tot = totalStats();
+
+  document.getElementById("totalLabel").textContent = `Total: ${tot.found}/${tot.total}`;
+  document.getElementById("totalFill").style.width = tot.pct + "%";
+
+  document.getElementById("navIdx").textContent = `Tópico ${activeIdx+1}/${REGION_NAMES.length}`;
+  document.getElementById("navName").textContent = region;
+
+  document.getElementById("regionLabel").textContent = region;
+  document.getElementById("regionPct").textContent = stats.pct + "%";
+  document.getElementById("regionFill").style.width = stats.pct + "%";
+
+  document.getElementById("score").textContent = stats.found;
+  document.getElementById("scoreLabel").textContent = `de ${stats.total} estruturas encontradas neste tópico`;
+
+  // tabs
+  const tabsEl = document.getElementById("tabs");
+  tabsEl.innerHTML = "";
+  REGION_NAMES.forEach((r,i)=>{
+    const s = regionStats(r);
+    const el = document.createElement("div");
+    el.className = "tab" + (i===activeIdx ? " active" : "");
+    el.innerHTML = `${r} <span class="tpct">${s.pct}%</span>`;
+    el.addEventListener("click", ()=>{ activeIdx = i; render(); document.getElementById("inputBox").focus(); });
+    tabsEl.appendChild(el);
+  });
+
+  // recent chips (deste tópico)
+  const recentEl = document.getElementById("recent");
+  recentEl.innerHTML = recentByRegion[region].slice(-12).reverse()
+    .map(n=>`<div class="chip">✓ ${n}</div>`).join("");
+
+  // fecha a caixa de faltantes ao trocar de tópico (evita mostrar dados velhos)
+  document.getElementById("missingBox").classList.remove("show");
+
+  document.getElementById("inputBox").placeholder = `digite uma estrutura de "${region}"...`;
+}
+
+function showFeedback(msg, cls){
+  const el = document.getElementById("feedback");
+  el.textContent = msg;
+  el.className = "feedback " + cls;
+  clearTimeout(showFeedback._t);
+  showFeedback._t = setTimeout(()=>{ el.textContent=""; el.className="feedback"; }, 1600);
+}
+
+function tryAnswer(raw){
+  const norm = normalize(raw);
+  if(!norm) return;
+
+  const region = REGION_NAMES[activeIdx];
+  const items = DATA[region];
+
+  // busca apenas dentro do tópico ativo
+  let match = items.find(item => !item.found && item._keys.some(k =>
+    k === norm || (norm.length>=4 && (k.includes(norm) || norm.includes(k)))
+  ));
+
+  if(match){
+    match.found = true;
+    recentByRegion[region].push(match.name);
+    showFeedback(`✓ ${match.name}`, "ok");
+    render();
+    save();
+    return;
+  }
+
+  let already = items.find(item => item.found && item._keys.some(k =>
+    k === norm || (norm.length>=4 && (k.includes(norm) || norm.includes(k)))
+  ));
+  if(already){
+    showFeedback(`já tinha marcado: ${already.name}`, "dup");
+    return;
+  }
+
+  showFeedback(`não encontrei em "${region}" — tá certo o tópico?`, "err");
+}
+
+document.getElementById("form").addEventListener("submit", e=>{
+  e.preventDefault();
+  const box = document.getElementById("inputBox");
+  tryAnswer(box.value);
+  box.value = "";
+  box.focus();
+});
+
+document.getElementById("prevBtn").addEventListener("click", ()=>{
+  activeIdx = (activeIdx - 1 + REGION_NAMES.length) % REGION_NAMES.length;
+  render();
+  document.getElementById("inputBox").focus();
+});
+document.getElementById("nextBtn").addEventListener("click", ()=>{
+  activeIdx = (activeIdx + 1) % REGION_NAMES.length;
+  render();
+  document.getElementById("inputBox").focus();
+});
+
+document.getElementById("missingToggle").addEventListener("click", ()=>{
+  const box = document.getElementById("missingBox");
+  box.classList.toggle("show");
+  if(box.classList.contains("show")){
+    const region = REGION_NAMES[activeIdx];
+    const missing = DATA[region].filter(i=>!i.found).map(i=>i.name);
+    box.innerHTML = missing.length
+      ? missing.map(n=>`<span>${n}</span>`).join("")
+      : `<div class="done">tópico completo 🎉</div>`;
+  }
+});
+
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(!confirm("Reiniciar o progresso de TODOS os tópicos?")) return;
+  REGION_NAMES.forEach(r=>{
+    DATA[r].forEach(i=>i.found=false);
+    recentByRegion[r] = [];
+  });
+  render();
+  save();
+});
+
+// ---------- persistência ----------
+async function save(){
+  const state = {};
+  REGION_NAMES.forEach(r=>{
+    state[r] = DATA[r].filter(i=>i.found).map(i=>i.name);
+  });
+  const payload = JSON.stringify({state, activeIdx, recentByRegion});
+  try{
+    if(window.storage){ await window.storage.set('recordacao-progresso-v2', payload); return; }
+  }catch(e){}
+  try{ localStorage.setItem('recordacao-progresso-v2', payload); }catch(e){}
+}
+
+async function load(){
+  let payload = null;
+  try{
+    if(window.storage){
+      const r = await window.storage.get('recordacao-progresso-v2');
+      if(r) payload = r.value;
+    }
+  }catch(e){}
+  if(!payload){
+    try{ payload = localStorage.getItem('recordacao-progresso-v2'); }catch(e){}
+  }
+  if(payload){
+    try{
+      const parsed = JSON.parse(payload);
+      if(parsed.state){
+        REGION_NAMES.forEach(r=>{
+          const foundNames = parsed.state[r] || [];
+          DATA[r].forEach(i=>{ if(foundNames.includes(i.name)) i.found = true; });
+        });
+      }
+      if(parsed.recentByRegion){
+        REGION_NAMES.forEach(r=>{
+          if(parsed.recentByRegion[r]) recentByRegion[r] = parsed.recentByRegion[r];
+        });
+      }
+      if(typeof parsed.activeIdx === "number" && parsed.activeIdx < REGION_NAMES.length){
+        activeIdx = parsed.activeIdx;
+      }
+    }catch(e){}
+  }
+  render();
+}
+
+load();
+</script>
+</body>
+</html>
